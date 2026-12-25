@@ -1,22 +1,27 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { Container, Card, Badge, Button, Spinner, Alert, Row, Col } from 'react-bootstrap';
-import api from '../api/client';
+import api, { getToken } from '../api/client';
 
 /**
  * Page Détail d'un livre : GET /api/books/{id}
- * Accessible sans connexion (catalogue public).
+ * Bouton "Emprunter" : POST /api/emprunts { bookId } — le jeton est
+ * ajouté automatiquement par l'intercepteur axios.
  */
 export default function LivreDetail() {
   const { id } = useParams();
   const [livre, setLivre] = useState(null);
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur] = useState(null);
+  const [message, setMessage] = useState(null);
+  const [erreurEmprunt, setErreurEmprunt] = useState(null);
+  const [enCours, setEnCours] = useState(false);
 
-  useEffect(() => {
+  const connecte = !!getToken();
+
+  function charger() {
     setLoading(true);
     setErreur(null);
-
     api
       .get(`/api/books/${id}`)
       .then((reponse) => setLivre(reponse.data))
@@ -28,7 +33,41 @@ export default function LivreDetail() {
         }
       })
       .finally(() => setLoading(false));
+  }
+
+  useEffect(() => {
+    charger();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  async function emprunter() {
+    setMessage(null);
+    setErreurEmprunt(null);
+    setEnCours(true);
+    try {
+      const r = await api.post('/api/emprunts', { bookId: Number(id) });
+      setMessage(
+        `✅ Emprunt enregistré ! Retour prévu le ${new Date(
+          r.data.dateRetourPrevue
+        ).toLocaleDateString('fr-FR')} (14 jours).`
+      );
+      charger(); // recharge pour afficher le stock décrémenté
+    } catch (err) {
+      const status = err.response ? err.response.status : 0;
+      if (status === 401) {
+        setErreurEmprunt('Connectez-vous pour emprunter ce livre.');
+      } else if (status === 403) {
+        setErreurEmprunt('Accès refusé (403).');
+      } else if (err.response && err.response.data && err.response.data.error) {
+        // Règles métier renvoyées par EmpruntService (409)
+        setErreurEmprunt(err.response.data.error);
+      } else {
+        setErreurEmprunt('Impossible d\'enregistrer l\'emprunt.');
+      }
+    } finally {
+      setEnCours(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -55,6 +94,9 @@ export default function LivreDetail() {
       <Button as={Link} to="/" variant="outline-secondary" size="sm" className="mb-3">
         ← Retour au catalogue
       </Button>
+
+      {message && <Alert variant="success">{message}</Alert>}
+      {erreurEmprunt && <Alert variant="danger">{erreurEmprunt}</Alert>}
 
       <Card className="shadow-sm">
         <Card.Body>
@@ -86,12 +128,36 @@ export default function LivreDetail() {
 
           <hr />
 
-          <Row>
+          <Row className="align-items-center">
             <Col sm={6}>
               <strong>Exemplaires totaux :</strong> {livre.quantiteTotale}
-            </Col>
-            <Col sm={6}>
+              <br />
               <strong>Exemplaires disponibles :</strong> {livre.quantiteDisponible}
+            </Col>
+            <Col sm={6} className="text-sm-end mt-3 mt-sm-0">
+              {livre.quantiteDisponible > 0 ? (
+                <Button
+                  variant="success"
+                  size="lg"
+                  disabled={!connecte || enCours}
+                  onClick={emprunter}
+                >
+                  {enCours ? (
+                    <>
+                      <Spinner animation="border" size="sm" className="me-2" />
+                      Traitement...
+                    </>
+                  ) : connecte ? (
+                    '📥 Emprunter ce livre'
+                  ) : (
+                    '🔐 Connectez-vous pour emprunter'
+                  )}
+                </Button>
+              ) : (
+                <Button variant="secondary" size="lg" disabled>
+                  Indisponible
+                </Button>
+              )}
             </Col>
           </Row>
         </Card.Body>

@@ -32,6 +32,25 @@ class EmpruntService
             throw new \DomainException('Ce livre n\'est plus disponible pour le moment.');
         }
 
+        // Règle CdC : un adhérent ne peut pas avoir deux exemplaires du MÊME livre
+        $dejaEmprunte = $this->entityManager->getRepository(Emprunt::class)->findBy([
+            'user' => $user,
+            'book' => $book,
+            'dateRetourEffective' => null, // emprunt en cours uniquement
+        ]);
+        if (count($dejaEmprunte) > 0) {
+            throw new \DomainException('Vous avez déjà ce livre en emprunt : deux exemplaires du même livre sont refusés.');
+        }
+
+        // Règle CdC : maximum 3 emprunts en cours par adhérent (le 4e est refusé)
+        $enCours = $this->entityManager->getRepository(Emprunt::class)->findBy([
+            'user' => $user,
+            'dateRetourEffective' => null,
+        ]);
+        if (count($enCours) >= 3) {
+            throw new \DomainException('Vous avez déjà 3 emprunts en cours : le 4e emprunt est refusé.');
+        }
+
         // Date immuable pour éviter les effets de bord lors des comparaisons
         $now = new \DateTimeImmutable();
         $dateRetourPrevue = $now->modify("+{$dureeJours} days");
