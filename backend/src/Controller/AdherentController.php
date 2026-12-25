@@ -70,6 +70,28 @@ class AdherentController extends AbstractController
         return $this->json($this->serialize($user));
     }
 
+    #[Route('/{id}', name: 'delete', methods: ['DELETE'])]
+    public function delete(
+        int $id,
+        UserRepository $users,
+        \App\Repository\EmpruntRepository $emprunts,
+        EntityManagerInterface $em
+    ): JsonResponse {
+        $user = $users->findOneBy(['id' => $id, 'role' => 'ROLE_USER']);
+        if ($user === null) {
+            return $this->json(['error' => 'Adhérent introuvable.'], 404);
+        }
+
+        // Refusé s'il a un emprunt, en cours ou dans l'historique
+        if ($emprunts->count(['user' => $user]) > 0) {
+            return $this->json(['error' => 'Suppression impossible : cet adhérent a des emprunts.'], 422);
+        }
+
+        $em->remove($user);
+        $em->flush();
+
+        return $this->json(['message' => 'Adhérent supprimé.']);
+    }
     // Champ texte obligatoire, avec une longueur maximale
     private function texte(int $max, Assert\Email ...$extra): Assert\Sequentially
     {
