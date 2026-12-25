@@ -100,12 +100,25 @@ class BookController extends AbstractController
             return $this->json(['error' => 'quantiteDisponible doit être >= 0.'], Response::HTTP_BAD_REQUEST);
         }
 
+        // ISBN unique (contrainte CdC) : renvoyer 422 proprement au lieu d'une erreur SQL 500
+        $isbn = isset($payload['isbn']) ? trim((string) $payload['isbn']) : '';
+        if ($isbn !== '') {
+            $existant = $this->bookRepository->findOneBy(['isbn' => $isbn]);
+            if ($existant !== null) {
+                return $this->json(
+                    ['error' => sprintf('L\'ISBN %s est déjà utilisé par le livre "%s".', $isbn, $existant->getTitre())],
+                    Response::HTTP_UNPROCESSABLE_ENTITY
+                );
+            }
+        }
+
         $book = new Book();
         $book->setTitre($titre);
         $book->setAuteur($auteur);
-        if (array_key_exists('isbn', $payload)) {
-            $book->setIsbn((string) $payload['isbn']);
+        if ($isbn !== '') {
+            $book->setIsbn($isbn);
         }
+        $book->setQuantiteTotale($quantite);
         $book->setQuantiteDisponible($quantite);
         if ($categorie !== null) {
             $book->setCategorie($categorie);
@@ -212,6 +225,7 @@ class BookController extends AbstractController
             'titre' => $book->getTitre(),
             'auteur' => $book->getAuteur(),
             'isbn' => $book->getIsbn(),
+            'quantiteTotale' => $book->getQuantiteTotale(),
             'quantiteDisponible' => $book->getQuantiteDisponible(),
             'categorie' => $categorie !== null ? [
                 'id' => $categorie->getId(),

@@ -1,0 +1,9 @@
+nelmio_cors:
+    defaults:
+        # React tourne sur http://localhost:5173 (Vite) — on autorise son origine
+        allow_origin: ['http://localhost:5173', 'http://127.0.0.1:5173']
+        allow_methods: ['GET', 'OPTIONS', 'POST', 'PUT', 'PATCH', 'DELETE']
+        allow_headers: ['Content-Type', 'Authorization']
+        max_age: 3600
+    paths:
+        '^/': ~

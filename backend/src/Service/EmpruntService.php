@@ -42,7 +42,7 @@ class EmpruntService
         $emprunt->setBook($book);
         $emprunt->setDateEmprunt($now);
         $emprunt->setDateRetourPrevue($dateRetourPrevue);
-        $emprunt->setStatut('en_cours');
+        // Le statut est calcule a la lecture par Emprunt::getStatut()
 
         // Mise à jour du stock côté Book
         $book->setQuantiteDisponible($book->getQuantiteDisponible() - 1);
@@ -70,11 +70,7 @@ class EmpruntService
         $emprunt->setDateRetourEffective($now);
 
         // Comparaison entre date effective et date prévue pour déterminer le statut
-        if ($emprunt->getDateRetourPrevue() !== null && $now > $emprunt->getDateRetourPrevue()) {
-            $emprunt->setStatut('en_retard');
-        } else {
-            $emprunt->setStatut('retourne');
-        }
+        // Le statut est calcule a la lecture par Emprunt::getStatut()
 
         // Restitution de l'exemplaire au catalogue
         $book = $emprunt->getBook();

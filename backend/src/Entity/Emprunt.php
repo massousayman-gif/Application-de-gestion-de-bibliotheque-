@@ -5,6 +5,11 @@ namespace App\Entity;
 use App\Repository\EmpruntRepository;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * Entité Emprunt — champs conformes au CdC :
+ * id, utilisateur, livre, date d'emprunt, date de retour prévue, date de retour réelle.
+ * Le statut n'est PAS stocké : il est calculé à la lecture (voir getStatut()).
+ */
 #[ORM\Entity(repositoryClass: EmpruntRepository::class)]
 class Emprunt
 {
@@ -14,58 +19,65 @@ class Emprunt
     private ?int $id = null;
 
     #[ORM\Column]
-    private ?\DateTime $dateEmprunt = null;
+    private ?\DateTimeImmutable $dateEmprunt = null;
 
+    /**
+     * Date de retour prévue = date d'emprunt + 14 jours (règle CdC).
+     */
+    #[ORM\Column]
+    private ?\DateTimeImmutable $dateRetourPrevue = null;
+
+    /**
+     * Date de retour réelle : null tant que le livre n'est pas restitué.
+     */
     #[ORM\Column(nullable: true)]
-    private ?\DateTime $dateRetour = null;
-
-    #[ORM\Column(length: 20)]
-    private ?string $statut = null;
+    private ?\DateTimeImmutable $dateRetourEffective = null;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $user = null;
 
-    #[ORM\Column]
-    private ?\DateTime $ManyToOne = null;
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false)]
+    private ?Book $book = null;
 
     public function getId(): ?int
     {
         return $this->id;
     }
 
-    public function getDateEmprunt(): ?\DateTime
+    public function getDateEmprunt(): ?\DateTimeImmutable
     {
         return $this->dateEmprunt;
     }
 
-    public function setDateEmprunt(\DateTime $dateEmprunt): static
+    public function setDateEmprunt(\DateTimeImmutable $dateEmprunt): static
     {
         $this->dateEmprunt = $dateEmprunt;
 
         return $this;
     }
 
-    public function getDateRetour(): ?\DateTime
+    public function getDateRetourPrevue(): ?\DateTimeImmutable
     {
-        return $this->dateRetour;
+        return $this->dateRetourPrevue;
     }
 
-    public function setDateRetour(?\DateTime $dateRetour): static
+    public function setDateRetourPrevue(\DateTimeImmutable $dateRetourPrevue): static
     {
-        $this->dateRetour = $dateRetour;
+        $this->dateRetourPrevue = $dateRetourPrevue;
 
         return $this;
     }
 
-    public function getStatut(): ?string
+    public function getDateRetourEffective(): ?\DateTimeImmutable
     {
-        return $this->statut;
+        return $this->dateRetourEffective;
     }
 
-    public function setStatut(string $statut): static
+    public function setDateRetourEffective(?\DateTimeImmutable $dateRetourEffective): static
     {
-        $this->statut = $statut;
+        $this->dateRetourEffective = $dateRetourEffective;
 
         return $this;
     }
@@ -82,15 +94,38 @@ class Emprunt
         return $this;
     }
 
-    public function getManyToOne(): ?\DateTime
+    public function getBook(): ?Book
     {
-        return $this->ManyToOne;
+        return $this->book;
     }
 
-    public function setManyToOne(\DateTime $ManyToOne): static
+    public function setBook(?Book $book): static
     {
-        $this->ManyToOne = $ManyToOne;
+        $this->book = $book;
 
         return $this;
+    }
+
+    /**
+     * Statut CALCULÉ à la lecture (jamais stocké) — proposition du plan :
+     *  - "retourne"  si le retour réel est rempli
+     *  - "en_retard" si la date du jour dépasse la date de retour prévue
+     *  - "en_cours"  sinon
+     *
+     * Comparaison de DATES uniquement (pas d'heures) — règle du plan.
+     */
+    public function getStatut(): string
+    {
+        if ($this->dateRetourEffective !== null) {
+            return 'retourne';
+        }
+
+        $aujourdhui = new \DateTimeImmutable('today');
+
+        if ($this->dateRetourPrevue !== null && $aujourdhui > $this->dateRetourPrevue->setTime(0, 0)) {
+            return 'en_retard';
+        }
+
+        return 'en_cours';
     }
 }
