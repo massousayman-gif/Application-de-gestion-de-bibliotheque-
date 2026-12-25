@@ -6,6 +6,7 @@ import LivreDetail from './pages/LivreDetail';
 import Login from './pages/Login';
 import MesEmprunts from './pages/MesEmprunts';
 import AdminNouveauLivre from './pages/AdminNouveauLivre';
+import Statistiques from './pages/Statistiques';
 import api, { getToken, clearToken, getUser, setUser, clearUser } from './api/client';
 
 /**
@@ -64,9 +65,14 @@ function Menu() {
               </Nav.Link>
             )}
             {utilisateur && utilisateur.roles?.includes('ROLE_ADMIN') && (
-              <Nav.Link as={NavLink} to="/admin/livres/nouveau">
-                + Nouveau livre
-              </Nav.Link>
+              <>
+                <Nav.Link as={NavLink} to="/admin/statistiques">
+                  Tableau de bord
+                </Nav.Link>
+                <Nav.Link as={NavLink} to="/admin/livres/nouveau">
+                  + Nouveau livre
+                </Nav.Link>
+              </>
             )}
           </Nav>
           <Nav>
@@ -110,6 +116,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/mes-emprunts" element={<MesEmprunts />} />
           <Route path="/admin/livres/nouveau" element={<AdminNouveauLivre />} />
+          <Route path="/admin/statistiques" element={<Statistiques />} />
         </Routes>
       </Container>
     </BrowserRouter>
