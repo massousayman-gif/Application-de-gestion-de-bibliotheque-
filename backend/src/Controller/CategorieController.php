@@ -50,12 +50,25 @@ class CategorieController extends AbstractController
     public function create(Request $request): JsonResponse
     {
         $payload = json_decode($request->getContent(), true);
-        if (!is_array($payload) || empty(trim((string) ($payload['nom'] ?? '')))) {
+        if (!is_array($payload)) {
+            return $this->json(['error' => 'JSON invalide.'], Response::HTTP_BAD_REQUEST);
+        }
+
+        $nom = trim((string) ($payload['nom'] ?? ''));
+        if ($nom === '') {
             return $this->json(['error' => 'Le champ nom est requis.'], Response::HTTP_BAD_REQUEST);
         }
 
+        // Nom unique (contrainte en base) : renvoyer 422 proprement au lieu d'une erreur SQL 500
+        if ($this->categorieRepository->findOneBy(['nom' => $nom]) !== null) {
+            return $this->json(
+                ['error' => sprintf('La catégorie "%s" existe déjà.', $nom)],
+                Response::HTTP_UNPROCESSABLE_ENTITY
+            );
+        }
+
         $categorie = new Categorie();
-        $categorie->setNom(trim((string) $payload['nom']));
+        $categorie->setNom($nom);
 
         $this->entityManager->persist($categorie);
         $this->entityManager->flush();
@@ -85,6 +98,16 @@ class CategorieController extends AbstractController
             if ($nom === '') {
                 return $this->json(['error' => 'Le champ nom ne peut pas être vide.'], Response::HTTP_BAD_REQUEST);
             }
+
+            // Un autre id ne doit pas porter déjà ce nom
+            $existant = $this->categorieRepository->findOneBy(['nom' => $nom]);
+            if ($existant !== null && $existant->getId() !== $categorie->getId()) {
+                return $this->json(
+                    ['error' => sprintf('La catégorie "%s" existe déjà.', $nom)],
+                    Response::HTTP_UNPROCESSABLE_ENTITY
+                );
+            }
+
             $categorie->setNom($nom);
         }
 
