@@ -135,6 +135,12 @@ erDiagram
 | POST | `/api/admin/emprunts` | admin | Enregistrer un emprunt `{ userId, bookId }` |
 | PATCH | `/api/admin/emprunts/{id}/retour` | admin | Enregistrer un retour |
 | GET | `/api/admin/utilisateurs` | admin | Liste des adhérents |
+| GET | `/api/admin/adherents` | admin | Liste des comptes (avec nb d'emprunts) |
+| POST | `/api/admin/adherents` | admin | Créer un adhérent (422 email dupliqué) |
+| GET | `/api/admin/adherents/{id}` | admin | Fiche d'un adhérent |
+| PUT | `/api/admin/adherents/{id}` | admin | Modifier (422 email déjà pris) |
+| PATCH | `/api/admin/adherents/{id}/mot-de-passe` | admin | Mot de passe oublié (400 si < 6 car.) |
+| DELETE | `/api/admin/adherents/{id}` | admin | Supprimer (409 si historique / soi-même / admin) |
 | GET | `/api/admin/statistiques` | admin | Tableau de bord |
 
 ### Codes HTTP utilisés
@@ -177,6 +183,7 @@ l'ISBN et le nom de catégorie sont uniques (**422**).
 | Connexion | `/login` | Formulaire React Hook Form → stocke le JWT dans `localStorage` |
 | Mes emprunts | `/mes-emprunts` | Tableau + statuts (lecture seule) |
 | Emprunts | `/admin/emprunts` | Enregistrer un emprunt/retour, filtres (admin) |
+| Adhérents | `/admin/adherents` | Créer, modifier, mot de passe oublié, supprimer (admin) |
 | Tableau de bord | `/admin/statistiques` | Chiffres clés, top livres, emprunts par catégorie (admin) |
 | Catégories | `/admin/categories` | CRUD complet (admin) |
 | Nouveau livre | `/admin/livres/nouveau` | Ajout d'un livre (admin) |

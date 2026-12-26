@@ -108,6 +108,14 @@ class EmpruntController extends AbstractController
             return $this->json(['error' => 'Adhérent introuvable.'], Response::HTTP_NOT_FOUND);
         }
 
+        // Règle du CdC : « Emprunteurs : les adhérents seulement »
+        if ($adherent->getRole() === 'ROLE_ADMIN') {
+            return $this->json(
+                ['error' => 'Seuls les adhérents peuvent emprunter (pas les comptes administrateurs).'],
+                Response::HTTP_CONFLICT
+            );
+        }
+
         $dureeJours = isset($payload['dureeJours']) ? (int) $payload['dureeJours'] : 14;
 
         try {
