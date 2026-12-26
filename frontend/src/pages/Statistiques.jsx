@@ -81,6 +81,20 @@ export default function Statistiques() {
         </Button>
       </div>
 
+      {/* --- Alerte retards (lien vers la page Emprunts, filtre en retard) --- */}
+      {emprunts.enRetard > 0 && (
+        <Alert variant="danger" className="d-flex align-items-center flex-wrap gap-2">
+          <span className="fs-5">⏰</span>
+          <span>
+            <strong>{emprunts.enRetard} emprunt(s) en retard</strong> — des adhérents ont dépassé
+            la date de retour prévue (14 jours).
+          </span>
+          <Button as={Link} to="/admin/emprunts?statut=en_retard" variant="outline-light" size="sm" className="ms-auto">
+            Voir les retards →
+          </Button>
+        </Alert>
+      )}
+
       {/* --- Chiffres clés --- */}
       <Row>
         <Carte titre="Livres" valeur={livres.total} couleur="bg-primary" icone="📚" />

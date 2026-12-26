@@ -20,6 +20,7 @@ function Menu() {
   const location = useLocation();
   const [connecte, setConnecte] = useState(!!getToken());
   const [utilisateur, setUtilisateur] = useState(getUser());
+  const [nbRetards, setNbRetards] = useState(0); // emprunts en retard (admin)
 
   // Se recalcule à chaque changement de page (retour de Login, etc.)
   useEffect(() => {
@@ -41,6 +42,18 @@ function Menu() {
     }
   }, []);
 
+  // Badge "en retard" : le backend calcule, React affiche seulement
+  useEffect(() => {
+    if (utilisateur && utilisateur.roles?.includes('ROLE_ADMIN')) {
+      api
+        .get('/api/admin/statistiques')
+        .then((r) => setNbRetards(r.data.emprunts.enRetard))
+        .catch(() => setNbRetards(0));
+    } else {
+      setNbRetards(0);
+    }
+  }, [utilisateur, location]);
+
   function deconnexion() {
     clearToken();
     clearUser();
@@ -61,7 +74,7 @@ function Menu() {
             <Nav.Link as={NavLink} to="/" end>
               Catalogue
             </Nav.Link>
-            {connecte && (
+            {connecte && !utilisateur?.roles?.includes('ROLE_ADMIN') && (
               <Nav.Link as={NavLink} to="/mes-emprunts">
                 Mes emprunts
               </Nav.Link>
@@ -70,6 +83,11 @@ function Menu() {
               <>
                 <Nav.Link as={NavLink} to="/admin/emprunts">
                   Emprunts
+                  {nbRetards > 0 && (
+                    <span className="badge bg-danger ms-1" title="Emprunts en retard">
+                      🔴 {nbRetards}
+                    </span>
+                  )}
                 </Nav.Link>
                 <Nav.Link as={NavLink} to="/admin/statistiques">
                   Tableau de bord

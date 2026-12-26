@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Card, Table, Button, Form, Alert, Spinner, Badge, Row, Col } from 'react-bootstrap';
 import api from '../api/client';
 
@@ -10,13 +11,16 @@ import api from '../api/client';
  * L'adhérent ne consulte que ses propres emprunts (page « Mes emprunts »).
  */
 export default function AdminEmprunts() {
+  const [searchParams] = useSearchParams();
   const [emprunts, setEmprunts] = useState([]);
   const [utilisateurs, setUtilisateurs] = useState([]);
   const [livres, setLivres] = useState([]);
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState('');
   const [succes, setSucces] = useState('');
-  const [filtre, setFiltre] = useState(''); // '', 'en_cours', 'en_retard', 'retourne'
+  // Filtre initial : ?statut=en_retard (lien depuis le tableau de bord)
+  const [filtre, setFiltre] = useState(searchParams.get('statut') || '');
+  const [recherche, setRecherche] = useState('');
   const [enCoursId, setEnCoursId] = useState(null);
 
   // Formulaire nouvel emprunt
@@ -164,8 +168,8 @@ export default function AdminEmprunts() {
         </Card.Body>
       </Card>
 
-      {/* ---------- Liste + filtres ---------- */}
-      <div className="d-flex flex-wrap gap-2 mb-3">
+      {/* ---------- Liste + filtres + recherche ---------- */}
+      <div className="d-flex flex-wrap gap-2 mb-3 align-items-center">
         {[
           ['', 'Tous'],
           ['en_cours', 'En cours'],
@@ -181,60 +185,89 @@ export default function AdminEmprunts() {
             {label}
           </Button>
         ))}
+        <Form.Control
+          type="search"
+          placeholder="🔍 Adhérent ou livre..."
+          value={recherche}
+          onChange={(e) => setRecherche(e.target.value)}
+          className="ms-auto"
+          style={{ maxWidth: 260 }}
+        />
       </div>
 
-      {chargement ? (
-        <div className="text-center py-5">
-          <Spinner animation="border" variant="primary" />
-          <p className="mt-3 text-muted">Chargement des emprunts...</p>
-        </div>
-      ) : emprunts.length === 0 ? (
-        <Alert variant="info">Aucun emprunt pour ce filtre.</Alert>
-      ) : (
-        <Card className="shadow-sm">
-          <Table hover responsive className="mb-0 align-middle">
-            <thead className="table-dark">
-              <tr>
-                <th>#</th>
-                <th>Adhérent</th>
-                <th>Livre</th>
-                <th>Emprunté le</th>
-                <th>Retour prévu</th>
-                <th>Retour réel</th>
-                <th>Statut</th>
-                <th className="text-end">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {emprunts.map((e) => (
-                <tr key={e.id}>
-                  <td>{e.id}</td>
-                  <td>
-                    <strong>{e.userName || e.userEmail}</strong>
-                  </td>
-                  <td>{e.bookTitre}</td>
-                  <td>{formatDate(e.dateEmprunt)}</td>
-                  <td>{formatDate(e.dateRetourPrevue)}</td>
-                  <td>{formatDate(e.dateRetourEffective)}</td>
-                  <td>{badgeStatut(e.statut)}</td>
-                  <td className="text-end">
-                    {e.statut !== 'retourne' && (
-                      <Button
-                        variant="outline-success"
-                        size="sm"
-                        disabled={enCoursId === e.id}
-                        onClick={() => retourner(e)}
-                      >
-                        {enCoursId === e.id ? 'Retour...' : '📥 Retourner'}
-                      </Button>
-                    )}
-                  </td>
+      {(() => {
+        // Recherche client : nom d'adhérent ou titre de livre
+        const q = recherche.trim().toLowerCase();
+        const liste = q
+          ? emprunts.filter(
+              (e) =>
+                (e.userName || '').toLowerCase().includes(q) ||
+                (e.userEmail || '').toLowerCase().includes(q) ||
+                (e.bookTitre || '').toLowerCase().includes(q)
+            )
+          : emprunts;
+
+        if (chargement) {
+          return (
+            <div className="text-center py-5">
+              <Spinner animation="border" variant="primary" />
+              <p className="mt-3 text-muted">Chargement des emprunts...</p>
+            </div>
+          );
+        }
+        if (liste.length === 0) {
+          return (
+            <Alert variant="info">
+              {q ? `Aucun emprunt ne correspond à « ${recherche} ».` : 'Aucun emprunt pour ce filtre.'}
+            </Alert>
+          );
+        }
+        return (
+          <Card className="shadow-sm">
+            <Table hover responsive className="mb-0 align-middle">
+              <thead className="table-dark">
+                <tr>
+                  <th>#</th>
+                  <th>Adhérent</th>
+                  <th>Livre</th>
+                  <th>Emprunté le</th>
+                  <th>Retour prévu</th>
+                  <th>Retour réel</th>
+                  <th>Statut</th>
+                  <th className="text-end">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-      )}
+              </thead>
+              <tbody>
+                {liste.map((e) => (
+                  <tr key={e.id}>
+                    <td>{e.id}</td>
+                    <td>
+                      <strong>{e.userName || e.userEmail}</strong>
+                    </td>
+                    <td>{e.bookTitre}</td>
+                    <td>{formatDate(e.dateEmprunt)}</td>
+                    <td>{formatDate(e.dateRetourPrevue)}</td>
+                    <td>{formatDate(e.dateRetourEffective)}</td>
+                    <td>{badgeStatut(e.statut)}</td>
+                    <td className="text-end">
+                      {e.statut !== 'retourne' && (
+                        <Button
+                          variant="outline-success"
+                          size="sm"
+                          disabled={enCoursId === e.id}
+                          onClick={() => retourner(e)}
+                        >
+                          {enCoursId === e.id ? 'Retour...' : '📥 Retourner'}
+                        </Button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </Card>
+        );
+      })()}
     </>
   );
 }
