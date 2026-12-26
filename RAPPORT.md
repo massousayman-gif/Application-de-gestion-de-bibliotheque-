@@ -558,3 +558,27 @@ le bon code HTTP avec un message JSON exploitable par React.
 #### 7. Gestion des adhérents (administrateur)
 
 ![Gestion des adhérents](captures/07-adherents.png)
+
+### Annexe C — Extraits de code (captures)
+
+Les captures ci-dessous montrent le code réel du projet (avec numéros de lignes).
+
+#### 1. Règles de gestion centralisées — `EmpruntService.php`
+
+![EmpruntService.php](captures/code-01-emprunt-service.png)
+
+#### 2. Format d'erreur JSON unifié — `JsonErrorSubscriber.php`
+
+![JsonErrorSubscriber.php](captures/code-02-json-error.png)
+
+#### 3. Statut calculé à la lecture — `Emprunt.php` (`getStatut()`)
+
+![Emprunt.php](captures/code-03-emprunt-entity.png)
+
+#### 4. Emprunt/Retour réservés à l'administrateur — `EmpruntController.php`
+
+![EmpruntController.php](captures/code-04-emprunt-ctrl.png)
+
+#### 5. Recherche titre/auteur/ISBN + catégorie (React) — `Catalogue.jsx`
+
+![Catalogue.jsx](captures/code-05-catalogue-react.png)
