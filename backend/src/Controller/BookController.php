@@ -39,16 +39,20 @@ class BookController extends AbstractController
 
         $books = $this->bookRepository->findBy($criteria, ['id' => 'DESC']);
 
-        // Filtrage texte côté PHP sur titre, auteur et ISBN (insensible à la casse)
+        // Filtrage texte côté PHP sur titre, auteur, ISBN et nom de catégorie
+        // (CdC : « Recherche — Par titre, auteur ou catégorie »), insensible à la casse
         if ($search !== '') {
             $books = array_values(array_filter($books, static function (Book $book) use ($search): bool {
                 $titre = mb_strtolower((string) $book->getTitre());
                 $auteur = mb_strtolower((string) $book->getAuteur());
                 $isbn = mb_strtolower((string) $book->getIsbn());
+                $categorie = $book->getCategorie();
+                $nomCategorie = $categorie !== null ? mb_strtolower((string) $categorie->getNom()) : '';
 
                 return str_contains($titre, $search)
                     || str_contains($auteur, $search)
-                    || str_contains($isbn, $search);
+                    || str_contains($isbn, $search)
+                    || str_contains($nomCategorie, $search);
             }));
         }
 
