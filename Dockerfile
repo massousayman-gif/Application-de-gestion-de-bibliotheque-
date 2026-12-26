@@ -13,7 +13,10 @@ COPY frontend/ ./
 RUN npm run build
 
 # --- Étape 2 : backend Symfony ---
-FROM php:8.3-cli
+# PHP 8.4 : requis par doctrine/orm 3.8, lcobucci/jwt 5.7 (voir composer.lock)
+FROM php:8.4-cli
+
+ENV COMPOSER_ALLOW_SUPERUSER=1
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git unzip libzip-dev libonig-dev \
