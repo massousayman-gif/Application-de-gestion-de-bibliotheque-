@@ -11,6 +11,11 @@
 | **Massous Aymen** | Contrat JSON, entités, migrations | `dev-aymen` |
 | **Anass Rhizal** | Données de test, pages emprunts | `dev-anass` |
 
+**Démo en ligne :** https://application-de-gestion-de-bibliotheque-production.up.railway.app
+(Déployée sur Railway : image Docker avec PHP 8.4, build Vite de React servi par
+Symfony sur la même origine, base MySQL managée, fixtures chargées automatiquement
+si la base est vide.)
+
 ---
 
 ## Sommaire

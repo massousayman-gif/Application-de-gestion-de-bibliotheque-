@@ -7,6 +7,14 @@ stockage **MySQL/MariaDB**, authentification **JWT**.
 > Réalisé par **Imad Chibane** (branche `dev-imad`), en collaboration avec
 > Massous Aymen et Anass Rhizal.
 
+## 🌐 Démo en ligne
+
+**https://application-de-gestion-de-bibliotheque-production.up.railway.app**
+
+- Site + API sur une seule origine (build React servi par Symfony)
+- Déployé sur **Railway** (Docker : PHP 8.4 + build Vite + MySQL)
+- Comptes de test : voir section 3 ci-dessous
+
 ---
 
 ## 1. Stack technique
