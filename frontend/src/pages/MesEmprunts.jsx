@@ -1,18 +1,18 @@
 import { useEffect, useState, useCallback } from 'react';
-import { Container, Table, Badge, Button, Spinner, Alert } from 'react-bootstrap';
+import { Container, Table, Badge, Spinner, Alert } from 'react-bootstrap';
 import api from '../api/client';
 
 /**
- * Page Mes emprunts : GET /api/emprunts/me (jeton automatique)
- * Liste les emprunts de l'utilisateur connecté avec leur statut calculé
- * et permet de retourner un livre (POST /api/emprunts/{id}/retour).
+ * Page Mes emprunts — consultation seule (adhérent) :
+ *   GET /api/emprunts/me (jeton automatique)
+ * Liste les emprunts de l'utilisateur connecté avec leur statut calculé.
+ * Selon le plan, l'enregistrement d'un emprunt ET d'un retour est fait
+ * par l'Administrateur uniquement (voir page AdminEmprunts).
  */
 export default function MesEmprunts() {
   const [emprunts, setEmprunts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [erreur, setErreur] = useState(null);
-  const [message, setMessage] = useState(null);
-  const [enCoursId, setEnCoursId] = useState(null);
 
   const charger = useCallback(() => {
     setLoading(true);
@@ -33,25 +33,6 @@ export default function MesEmprunts() {
   useEffect(() => {
     charger();
   }, [charger]);
-
-  async function retourner(emprunt) {
-    setEnCoursId(emprunt.id);
-    setMessage(null);
-    setErreur(null);
-    try {
-      await api.post(`/api/emprunts/${emprunt.id}/retour`);
-      setMessage(`✅ Livre retourné : « ${emprunt.bookTitre} »`);
-      charger(); // recharge la liste (le stock du livre a bougé aussi)
-    } catch (err) {
-      const msg =
-        err.response && err.response.data && err.response.data.error
-          ? err.response.data.error
-          : 'Impossible de retourner ce livre.';
-      setErreur(msg);
-    } finally {
-      setEnCoursId(null);
-    }
-  }
 
   // Badges de statut (règles métier calculées côté backend)
   function badgeStatut(statut) {
@@ -74,12 +55,6 @@ export default function MesEmprunts() {
     <Container fluid>
       <h2 className="mb-4">Mes emprunts</h2>
 
-      {message && (
-        <Alert variant="success" onClose={() => setMessage(null)} dismissible>
-          {message}
-        </Alert>
-      )}
-
       {loading && (
         <div className="text-center py-5">
           <Spinner animation="border" variant="primary" />
@@ -91,7 +66,8 @@ export default function MesEmprunts() {
 
       {!loading && !erreur && emprunts.length === 0 && (
         <Alert variant="info">
-          Vous n’avez encore emprunté aucun livre. Rendez-vous au catalogue !
+          Vous n’avez encore emprunté aucun livre. Adressez-vous au
+          bibliothécaire pour enregistrer un emprunt.
         </Alert>
       )}
 
@@ -104,7 +80,6 @@ export default function MesEmprunts() {
               <th>Retour prévu</th>
               <th>Retour réel</th>
               <th>Statut</th>
-              <th className="text-end">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -117,18 +92,6 @@ export default function MesEmprunts() {
                 <td>{formatDate(e.dateRetourPrevue)}</td>
                 <td>{formatDate(e.dateRetourEffective)}</td>
                 <td>{badgeStatut(e.statut)}</td>
-                <td className="text-end">
-                  {e.statut !== 'retourne' && (
-                    <Button
-                      variant="outline-success"
-                      size="sm"
-                      disabled={enCoursId === e.id}
-                      onClick={() => retourner(e)}
-                    >
-                      {enCoursId === e.id ? 'Retour...' : '📥 Retourner'}
-                    </Button>
-                  )}
-                </td>
               </tr>
             ))}
           </tbody>

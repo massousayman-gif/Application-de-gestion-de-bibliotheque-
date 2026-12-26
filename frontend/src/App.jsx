@@ -8,6 +8,7 @@ import MesEmprunts from './pages/MesEmprunts';
 import AdminNouveauLivre from './pages/AdminNouveauLivre';
 import Statistiques from './pages/Statistiques';
 import AdminCategories from './pages/AdminCategories';
+import AdminEmprunts from './pages/AdminEmprunts';
 import api, { getToken, clearToken, getUser, setUser, clearUser } from './api/client';
 
 /**
@@ -67,6 +68,9 @@ function Menu() {
             )}
             {utilisateur && utilisateur.roles?.includes('ROLE_ADMIN') && (
               <>
+                <Nav.Link as={NavLink} to="/admin/emprunts">
+                  Emprunts
+                </Nav.Link>
                 <Nav.Link as={NavLink} to="/admin/statistiques">
                   Tableau de bord
                 </Nav.Link>
@@ -120,6 +124,7 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/mes-emprunts" element={<MesEmprunts />} />
           <Route path="/admin/livres/nouveau" element={<AdminNouveauLivre />} />
+          <Route path="/admin/emprunts" element={<AdminEmprunts />} />
           <Route path="/admin/statistiques" element={<Statistiques />} />
           <Route path="/admin/categories" element={<AdminCategories />} />
         </Routes>
