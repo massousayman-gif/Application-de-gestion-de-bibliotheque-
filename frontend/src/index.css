@@ -1,5 +1,144 @@
+/* =========================================================
+   Thème EMSI — École Marocaine des Sciences de l'Ingénieur
+   Couleurs relevées sur emsi.ma :
+     - Vert EMSI  : #008d36 (couleur principale du site)
+     - Bleu marine: #003f7c (en-tête / navigation)
+   ========================================================= */
+:root {
+  --emsi-vert: #008d36;
+  --emsi-vert-fonce: #00722c;
+  --emsi-bleu: #003f7c;
+  --emsi-bleu-clair: #0055a5;
+  --emsi-gris: #f5f6f8;
+}
+
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: #f5f6f8;
+  background-color: var(--emsi-gris);
+}
+
+/* ---------- Boutons ---------- */
+.btn-primary {
+  --bs-btn-bg: var(--emsi-vert);
+  --bs-btn-border-color: var(--emsi-vert);
+  --bs-btn-hover-bg: var(--emsi-vert-fonce);
+  --bs-btn-hover-border-color: var(--emsi-vert-fonce);
+  --bs-btn-active-bg: var(--emsi-vert-fonce);
+  --bs-btn-active-border-color: var(--emsi-vert-fonce);
+  --bs-btn-disabled-bg: var(--emsi-vert);
+  --bs-btn-disabled-border-color: var(--emsi-vert);
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--emsi-vert);
+  --bs-btn-border-color: var(--emsi-vert);
+  --bs-btn-hover-bg: var(--emsi-vert);
+  --bs-btn-hover-border-color: var(--emsi-vert);
+  --bs-btn-active-bg: var(--emsi-vert-fonce);
+  --bs-btn-active-border-color: var(--emsi-vert-fonce);
+}
+
+/* ---------- Liens ---------- */
+a {
+  color: var(--emsi-bleu-clair);
+}
+a:hover {
+  color: var(--emsi-vert-fonce);
+}
+
+/* ---------- Badges & éléments colorés ---------- */
+.bg-primary {
+  background-color: var(--emsi-vert) !important;
+}
+.badge.bg-primary {
+  background-color: var(--emsi-vert) !important;
+}
+
+/* ---------- Navigation (bleu marine EMSI) ---------- */
+.navbar.emsi-navbar {
+  background-color: var(--emsi-bleu) !important;
+}
+.navbar.emsi-navbar .navbar-brand {
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+/* Petit trait vert sous le logo = accent EMSI */
+.navbar.emsi-navbar .navbar-brand::after {
+  content: '';
+  display: block;
+  height: 3px;
+  margin-top: 3px;
+  background-color: var(--emsi-vert);
+  border-radius: 2px;
+}
+.navbar.emsi-navbar .nav-link {
+  color: rgba(255, 255, 255, 0.85);
+}
+.navbar.emsi-navbar .nav-link:hover,
+.navbar.emsi-navbar .nav-link.active {
+  color: #fff;
+}
+.navbar.emsi-navbar .nav-link.active {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--emsi-vert);
+  text-underline-offset: 6px;
+  text-decoration-thickness: 3px;
+}
+
+/* ---------- Titres de page ---------- */
+h2 {
+  color: var(--emsi-bleu);
+}
+
+/* ---------- Cartes ---------- */
+.card-header {
+  background-color: #fff;
+  border-bottom: 2px solid var(--emsi-vert);
+}
+
+/* ---------- Tableaux responsive ---------- */
+/* Sur mobile : le tableau défile horizontalement dans sa carte */
+.card-body.p-0 {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 576px) {
+  table {
+    font-size: 0.875rem;
+    margin-bottom: 0;
+  }
+  .table th,
+  .table td {
+    padding: 0.5rem 0.4rem;
+    white-space: nowrap;
+  }
+  h2 {
+    font-size: 1.4rem;
+  }
+}
+
+/* ---------- Formulaires ---------- */
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--emsi-vert);
+  box-shadow: 0 0 0 0.25rem rgba(0, 141, 54, 0.15);
+}
+
+/* ---------- Badge "Admin" ---------- */
+.badge.bg-warning {
+  background-color: var(--emsi-vert) !important;
+}
+
+/* ---------- Ajustements mobile globaux ---------- */
+@media (max-width: 576px) {
+  .container {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  /* Boutons d'action : pas de coupure moche */
+  .btn {
+    white-space: nowrap;
+  }
 }

@@ -47,7 +47,7 @@ export default function Statistiques() {
 
   // Couleur du badge selon le statut (mêmes codes que le backend)
   const badgeStatut = (s) =>
-    s === 'retourne' ? 'success' : s === 'en_retard' ? 'danger' : 'primary';
+    s === 'retourne' ? 'success' : s === 'en_retard' ? 'danger' : 'info';
 
   const labelStatut = (s) =>
     s === 'retourne' ? 'Rendu' : s === 'en_retard' ? 'En retard' : 'En cours';

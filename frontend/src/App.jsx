@@ -49,7 +49,7 @@ function Menu() {
   }
 
   return (
-    <Navbar bg="dark" variant="dark" expand="lg" sticky="top">
+    <Navbar bg="dark" variant="dark" expand="lg" sticky="top" className="emsi-navbar">
       <Container>
         <Navbar.Brand as={NavLink} to="/">
           📚 Bibliothèque EMSI
