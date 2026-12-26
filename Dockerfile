@@ -27,10 +27,12 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /app/backend
 
-# Dépendances PHP (couche mise en cache tant que composer.* ne change pas)
+# Dépendances PHP (couche mise en cache tant que composer.* ne change pas).
+# --no-scripts : bin/console n'existe pas encore à cette étape (copié juste après),
+# cache:clear sera lancé au démarrage du conteneur (start.sh).
 COPY backend/composer.json backend/composer.lock ./
 COPY backend/.env ./
-RUN composer install --no-interaction --prefer-dist
+RUN composer install --no-interaction --prefer-dist --no-scripts
 
 # Code applicatif
 COPY backend/ ./
