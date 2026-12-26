@@ -130,10 +130,11 @@ erDiagram
 | POST | `/api/categories` | admin | Créer une catégorie |
 | PUT | `/api/categories/{id}` | admin | Modifier une catégorie |
 | DELETE | `/api/categories/{id}` | admin | Supprimer (409 si livres liés) |
-| GET | `/api/emprunts` | admin | Tous les emprunts |
-| GET | `/api/emprunts/me` | connecté | **Ses** emprunts uniquement |
-| POST | `/api/emprunts` | connecté | Emprunter `{ bookId }` |
-| POST | `/api/emprunts/{id}/retour` | connecté | Retourner un livre |
+| GET | `/api/emprunts/me` | connecté | **Ses** emprunts uniquement (lecture) |
+| GET | `/api/admin/emprunts` | admin | Tous les emprunts (`?statut=`) |
+| POST | `/api/admin/emprunts` | admin | Enregistrer un emprunt `{ userId, bookId }` |
+| PATCH | `/api/admin/emprunts/{id}/retour` | admin | Enregistrer un retour |
+| GET | `/api/admin/utilisateurs` | admin | Liste des adhérents |
 | GET | `/api/admin/statistiques` | admin | Tableau de bord |
 
 ### Codes HTTP utilisés
@@ -172,9 +173,10 @@ l'ISBN et le nom de catégorie sont uniques (**422**).
 | Page | Route | Description |
 |---|---|---|
 | Catalogue | `/` | Recherche (debounce), filtre catégorie, badges disponibilité, pagination 6/page |
-| Détail livre | `/livres/:id` | Fiche + bouton **Emprunter** (affiche la date de retour) |
+| Détail livre | `/livres/:id` | Fiche du livre (consultation) |
 | Connexion | `/login` | Formulaire React Hook Form → stocke le JWT dans `localStorage` |
-| Mes emprunts | `/mes-emprunts` | Tableau + statuts + bouton **Retourner** |
+| Mes emprunts | `/mes-emprunts` | Tableau + statuts (lecture seule) |
+| Emprunts | `/admin/emprunts` | Enregistrer un emprunt/retour, filtres (admin) |
 | Tableau de bord | `/admin/statistiques` | Chiffres clés, top livres, emprunts par catégorie (admin) |
 | Catégories | `/admin/categories` | CRUD complet (admin) |
 | Nouveau livre | `/admin/livres/nouveau` | Ajout d'un livre (admin) |
