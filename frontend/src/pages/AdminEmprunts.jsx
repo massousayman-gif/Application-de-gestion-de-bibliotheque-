@@ -159,7 +159,7 @@ export default function AdminEmprunts() {
                 </Form.Select>
               </Col>
               <Col md={2}>
-                <Button type="submit" variant="primary" className="w-100" disabled={envoi}>
+                <Button type="submit" variant="primary" className="w-100 text-nowrap" disabled={envoi}>
                   {envoi ? 'Envoi...' : 'Enregistrer'}
                 </Button>
               </Col>

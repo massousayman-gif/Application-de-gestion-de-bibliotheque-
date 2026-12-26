@@ -89,7 +89,7 @@ export default function Statistiques() {
             <strong>{emprunts.enRetard} emprunt(s) en retard</strong> — des adhérents ont dépassé
             la date de retour prévue (14 jours).
           </span>
-          <Button as={Link} to="/admin/emprunts?statut=en_retard" variant="outline-light" size="sm" className="ms-auto">
+          <Button as={Link} to="/admin/emprunts?statut=en_retard" variant="outline-danger" size="sm" className="ms-auto fw-bold">
             Voir les retards →
           </Button>
         </Alert>
