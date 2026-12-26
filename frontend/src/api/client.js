@@ -2,8 +2,12 @@ import axios from 'axios';
 
 // Instance Axios unique : l'URL du backend Symfony est définie une seule fois.
 // Tout le code React passera par `api.get(...)`, `api.post(...)` etc.
+// Dev : backend sur 127.0.0.1:8000 (Symfony serve).
+// Prod : le build React est servi PAR Symfony → même origine, baseURL vide.
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000',
+  baseURL:
+    import.meta.env.VITE_API_URL ||
+    (import.meta.env.DEV ? 'http://127.0.0.1:8000' : ''),
   headers: { 'Content-Type': 'application/json' },
 });
 

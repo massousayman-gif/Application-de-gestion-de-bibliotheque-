@@ -1,0 +1,3 @@
+# Les scripts shell doivent rester en LF sinon `sh start.sh` échoue dans Docker
+*.sh text eol=lf
+Dockerfile text eol=lf

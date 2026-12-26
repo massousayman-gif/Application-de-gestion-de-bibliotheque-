@@ -1,0 +1,13 @@
+# Exclu de la construction de l'image Docker (Railway)
+.git
+**/node_modules
+backend/vendor
+backend/var
+backend/cache
+# artefacts du build React (recréés à chaque construction)
+backend/public/index.html
+backend/public/assets
+backend/public/favicon.svg
+backend/public/icons.svg
+# captures du rapport (lourdes, inutiles dans l'image)
+captures
