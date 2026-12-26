@@ -529,14 +529,32 @@ le bon code HTTP avec un message JSON exploitable par React.
 | Adhérent | `anass@emsi.ma` | `Adherent123!` |
 | Adhérent | `aymen@emsi.ma` | `Adherent123!` |
 
-### Annexe B — Emplacement des captures d'écran
+### Annexe B — Captures d'écran
 
-| # | Écran | Fichier |
-|---|---|---|
-| 1 | Catalogue | `captures/01-catalogue.png` |
-| 2 | Détail d'un livre | `captures/02-livre-detail.png` |
-| 3 | Connexion | `captures/03-login.png` |
-| 4 | Mes emprunts | `captures/04-mes-emprunts.png` |
-| 5 | Emprunts (admin) | `captures/05-emprunts-admin.png` |
-| 6 | Tableau de bord | `captures/06-statistiques.png` |
-| 7 | Gestion des adhérents | `captures/07-adherents.png` |
+#### 1. Catalogue des livres (visiteur non connecté)
+
+![Catalogue des livres](captures/01-catalogue.png)
+
+#### 2. Détail d'un livre
+
+![Détail d'un livre](captures/02-livre-detail.png)
+
+#### 3. Connexion
+
+![Page de connexion](captures/03-login.png)
+
+#### 4. Mes emprunts (adhérent)
+
+![Mes emprunts](captures/04-mes-emprunts.png)
+
+#### 5. Gestion des emprunts (administrateur)
+
+![Gestion des emprunts](captures/05-emprunts-admin.png)
+
+#### 6. Tableau de bord / Statistiques
+
+![Tableau de bord](captures/06-statistiques.png)
+
+#### 7. Gestion des adhérents (administrateur)
+
+![Gestion des adhérents](captures/07-adherents.png)
