@@ -9,7 +9,7 @@
 |---|---|---|
 | **Imad Chibane** | Backend API, règles de gestion, intégration | `dev-imad` |
 | **Massous Aymen** | Contrat JSON, entités, migrations | `dev-aymen` |
-| **Anass Rhizal** | Données de test, pages emprunts | `dev-anass` |
+| **Anass Rhizal** | Données de test (emprunt en retard), première version de l'API adhérents (non intégrée), vérification de l'application | `dev-anass`, `dev-anass-donnees` |
 
 **Démo en ligne :** https://application-de-gestion-de-bibliotheque-production.up.railway.app
 (Déployée sur Railway : image Docker avec PHP 8.4, build Vite de React servi par
