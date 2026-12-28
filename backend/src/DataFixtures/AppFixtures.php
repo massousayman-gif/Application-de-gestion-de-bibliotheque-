@@ -141,6 +141,14 @@ class AppFixtures extends Fixture
                 ->setDateRetourEffective(new \DateTimeImmutable('2026-12-20'))
         );
 
+        // 6. EN RETARD : Les Misérables (prévu le 15/12, retard dès le 16/12)
+        $manager->persist(
+            (new Emprunt())
+                ->setUser($aymen)
+                ->setBook($livres[6])
+                ->setDateEmprunt(new \DateTimeImmutable('2026-12-01'))
+                ->setDateRetourPrevue(new \DateTimeImmutable('2026-12-15'))
+        );
         $manager->flush();
     }
 }
