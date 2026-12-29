@@ -3,10 +3,8 @@
 namespace App\Controller;
 
 use App\Entity\Book;
-use App\Entity\Categorie;
 use App\Repository\BookRepository;
 use App\Repository\CategorieRepository;
-use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -14,228 +12,148 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
 
-#[Route('/api/books', name: 'api_books_')]
+#[Route('/api/books')]
+#[IsGranted('ROLE_USER')]
 class BookController extends AbstractController
 {
     public function __construct(
-        private BookRepository $bookRepository,
-        private CategorieRepository $categorieRepository,
-        private EntityManagerInterface $entityManager
+        private readonly EntityManagerInterface $em,
+        private readonly BookRepository $bookRepository,
+        private readonly CategorieRepository $categorieRepository,
+        private readonly ValidatorInterface $validator,
     ) {
     }
 
-    // Catalogue avec filtres optionnels : GET /api/books?categorieId=1&q=symfony
-    #[Route('', name: 'list', methods: ['GET'])]
-    public function list(Request $request): JsonResponse
+    #[Route('', name: 'api_books_index', methods: ['GET'])]
+    public function index(Request $request): JsonResponse
     {
-        $categorieId = $request->query->get('categorieId');
-        $search = mb_strtolower(trim((string) $request->query->get('q', '')));
+        $page = max(1, (int) $request->query->get('page', 1));
+        $limit = min(50, max(1, (int) $request->query->get('limit', 10)));
+        $categorie = $request->query->get('categorie');
 
-        $criteria = [];
-        if ($categorieId !== null && $categorieId !== '') {
-            $criteria['categorie'] = (int) $categorieId;
+        $qb = $this->bookRepository->createQueryBuilder('b')
+            ->leftJoin('b.categorie', 'c')
+            ->addSelect('c');
+
+        if ($categorie !== null && $categorie !== '') {
+            if (ctype_digit((string) $categorie)) {
+                $qb->andWhere('c.id = :catId')->setParameter('catId', (int) $categorie);
+            } else {
+                $qb->andWhere('LOWER(c.nom) = :catNom')->setParameter('catNom', mb_strtolower((string) $categorie));
+            }
         }
 
-        $books = $this->bookRepository->findBy($criteria, ['id' => 'DESC']);
+        $countQb = clone $qb;
+        $total = (int) $countQb->select('COUNT(b.id)')->resetDQLPart('orderBy')->getQuery()->getSingleScalarResult();
 
-        // Filtrage texte côté PHP sur titre, auteur, ISBN et nom de catégorie
-        // (CdC : « Recherche — Par titre, auteur ou catégorie »), insensible à la casse
-        if ($search !== '') {
-            $books = array_values(array_filter($books, static function (Book $book) use ($search): bool {
-                $titre = mb_strtolower((string) $book->getTitre());
-                $auteur = mb_strtolower((string) $book->getAuteur());
-                $isbn = mb_strtolower((string) $book->getIsbn());
-                $categorie = $book->getCategorie();
-                $nomCategorie = $categorie !== null ? mb_strtolower((string) $categorie->getNom()) : '';
+        $books = $qb->orderBy('b.id', 'DESC')
+            ->setFirstResult(($page - 1) * $limit)
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getResult();
 
-                return str_contains($titre, $search)
-                    || str_contains($auteur, $search)
-                    || str_contains($isbn, $search)
-                    || str_contains($nomCategorie, $search);
-            }));
-        }
-
-        $data = array_map(fn(Book $b) => $this->serializeBook($b), $books);
-
-        return $this->json($data, Response::HTTP_OK);
+        return $this->json([
+            'data' => array_map(fn (Book $b) => $this->serializeBook($b), $books),
+            'meta' => [
+                'page' => $page,
+                'limit' => $limit,
+                'total' => $total,
+                'totalPages' => (int) ceil($total / $limit),
+            ],
+        ]);
     }
 
-    // Détail d'un livre : GET /api/books/{id}
-    #[Route('/{id}', name: 'show', methods: ['GET'])]
-    public function show(int $id): JsonResponse
-    {
-        $book = $this->bookRepository->find($id);
-        if (!$book instanceof Book) {
-            return $this->json(['error' => 'Livre introuvable.'], Response::HTTP_NOT_FOUND);
-        }
-
-        return $this->json($this->serializeBook($book), Response::HTTP_OK);
-    }
-
-    // Création d'un livre (Admin uniquement) : POST /api/books
-    #[Route('', name: 'create', methods: ['POST'])]
-    #[IsGranted('ROLE_ADMIN')]
+    #[Route('', name: 'api_books_create', methods: ['POST'])]
     public function create(Request $request): JsonResponse
     {
-        $payload = json_decode($request->getContent(), true);
-        if (!is_array($payload)) {
-            return $this->json(['error' => 'JSON invalide.'], Response::HTTP_BAD_REQUEST);
-        }
-
-        // Validation minimale des champs obligatoires
-        $titre = trim((string) ($payload['titre'] ?? ''));
-        $auteur = trim((string) ($payload['auteur'] ?? ''));
-        if ($titre === '' || $auteur === '') {
-            return $this->json(['error' => 'Les champs titre et auteur sont requis.'], Response::HTTP_BAD_REQUEST);
-        }
-
-        // Vérification de l'existence de la catégorie si fournie
-        $categorie = null;
-        if (isset($payload['categorieId']) && $payload['categorieId'] !== '') {
-            $categorie = $this->categorieRepository->find((int) $payload['categorieId']);
-            if (!$categorie instanceof Categorie) {
-                return $this->json(['error' => 'Catégorie introuvable.'], Response::HTTP_NOT_FOUND);
-            }
-        }
-
-        $quantite = isset($payload['quantiteDisponible']) ? (int) $payload['quantiteDisponible'] : 1;
-        if ($quantite < 0) {
-            return $this->json(['error' => 'quantiteDisponible doit être >= 0.'], Response::HTTP_BAD_REQUEST);
-        }
-
-        // ISBN unique (contrainte CdC) : renvoyer 422 proprement au lieu d'une erreur SQL 500
-        $isbn = isset($payload['isbn']) ? trim((string) $payload['isbn']) : '';
-        if ($isbn !== '') {
-            $existant = $this->bookRepository->findOneBy(['isbn' => $isbn]);
-            if ($existant !== null) {
-                return $this->json(
-                    ['error' => sprintf('L\'ISBN %s est déjà utilisé par le livre "%s".', $isbn, $existant->getTitre())],
-                    Response::HTTP_UNPROCESSABLE_ENTITY
-                );
-            }
+        $data = json_decode($request->getContent(), true);
+        if (!is_array($data)) {
+            return $this->json(['error' => 'JSON invalide.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         $book = new Book();
-        $book->setTitre($titre);
-        $book->setAuteur($auteur);
-        if ($isbn !== '') {
-            $book->setIsbn($isbn);
-        }
-        $book->setQuantiteTotale($quantite);
-        $book->setQuantiteDisponible($quantite);
-        if ($categorie !== null) {
-            $book->setCategorie($categorie);
+        $this->hydrateBook($book, $data);
+
+        $errors = $this->validate($book);
+        if ($errors !== []) {
+            return $this->json(['error' => 'Validation échouée.', 'violations' => $errors], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $this->entityManager->persist($book);
-        $this->entityManager->flush();
+        $this->em->persist($book);
+        $this->em->flush();
 
         return $this->json($this->serializeBook($book), Response::HTTP_CREATED);
     }
 
-    // Modification d'un livre : PUT/PATCH /api/books/{id}
-    #[Route('/{id}', name: 'update', methods: ['PUT', 'PATCH'])]
-    #[IsGranted('ROLE_ADMIN')]
+    #[Route('/{id}', name: 'api_books_update', methods: ['PUT', 'PATCH'])]
     public function update(int $id, Request $request): JsonResponse
     {
         $book = $this->bookRepository->find($id);
-        if (!$book instanceof Book) {
+        if ($book === null) {
             return $this->json(['error' => 'Livre introuvable.'], Response::HTTP_NOT_FOUND);
         }
 
-        $payload = json_decode($request->getContent(), true);
-        if (!is_array($payload)) {
-            return $this->json(['error' => 'JSON invalide.'], Response::HTTP_BAD_REQUEST);
+        $data = json_decode($request->getContent(), true);
+        if (!is_array($data)) {
+            return $this->json(['error' => 'JSON invalide.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        if (array_key_exists('titre', $payload)) {
-            $titre = trim((string) $payload['titre']);
-            if ($titre === '') {
-                return $this->json(['error' => 'Le champ titre ne peut pas être vide.'], Response::HTTP_BAD_REQUEST);
-            }
-            $book->setTitre($titre);
+        $this->hydrateBook($book, $data);
+
+        $errors = $this->validate($book);
+        if ($errors !== []) {
+            return $this->json(['error' => 'Validation échouée.', 'violations' => $errors], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        if (array_key_exists('auteur', $payload)) {
-            $auteur = trim((string) $payload['auteur']);
-            if ($auteur === '') {
-                return $this->json(['error' => 'Le champ auteur ne peut pas être vide.'], Response::HTTP_BAD_REQUEST);
-            }
-            $book->setAuteur($auteur);
-        }
+        $this->em->flush();
 
-        if (array_key_exists('isbn', $payload)) {
-            $book->setIsbn($payload['isbn'] !== null ? (string) $payload['isbn'] : null);
-        }
-
-        if (array_key_exists('quantiteDisponible', $payload)) {
-            $quantite = (int) $payload['quantiteDisponible'];
-            if ($quantite < 0) {
-                return $this->json(['error' => 'quantiteDisponible doit être >= 0.'], Response::HTTP_BAD_REQUEST);
-            }
-            $book->setQuantiteDisponible($quantite);
-        }
-
-        // Permet d'affecter, changer ou retirer (null) la catégorie
-        if (array_key_exists('categorieId', $payload)) {
-            if ($payload['categorieId'] === null || $payload['categorieId'] === '') {
-                $book->setCategorie(null);
-            } else {
-                $categorie = $this->categorieRepository->find((int) $payload['categorieId']);
-                if (!$categorie instanceof Categorie) {
-                    return $this->json(['error' => 'Catégorie introuvable.'], Response::HTTP_NOT_FOUND);
-                }
-                $book->setCategorie($categorie);
-            }
-        }
-
-        $this->entityManager->flush();
-
-        return $this->json($this->serializeBook($book), Response::HTTP_OK);
+        return $this->json($this->serializeBook($book));
     }
 
-    // Suppression d'un livre : DELETE /api/books/{id}
-    #[Route('/{id}', name: 'delete', methods: ['DELETE'])]
-    #[IsGranted('ROLE_ADMIN')]
-    public function delete(int $id): JsonResponse
+    private function hydrateBook(Book $book, array $data): void
     {
-        $book = $this->bookRepository->find($id);
-        if (!$book instanceof Book) {
-            return $this->json(['error' => 'Livre introuvable.'], Response::HTTP_NOT_FOUND);
+        if (array_key_exists('titre', $data)) {
+            $book->setTitre((string) $data['titre']);
         }
-
-        try {
-            $this->entityManager->remove($book);
-            $this->entityManager->flush();
-        } catch (ForeignKeyConstraintViolationException) {
-            // 409 Conflict si l'historique d'emprunts référence encore ce livre
-            return $this->json(
-                ['error' => 'Impossible de supprimer un livre lié à des emprunts.'],
-                Response::HTTP_CONFLICT
-            );
+        if (array_key_exists('auteur', $data)) {
+            $book->setAuteur((string) $data['auteur']);
         }
-
-        return $this->json(null, Response::HTTP_NO_CONTENT);
+        if (array_key_exists('isbn', $data)) {
+            $book->setIsbn((string) $data['isbn']);
+        }
+        if (array_key_exists('quantiteTotale', $data)) {
+            $book->setQuantiteTotale((int) $data['quantiteTotale']);
+        }
+        if (array_key_exists('categorieId', $data)) {
+            $categorie = $data['categorieId'] !== null
+                ? $this->categorieRepository->find((int) $data['categorieId'])
+                : null;
+            $book->setCategorie($categorie);
+        }
     }
 
-    // Inclut un résumé de la catégorie pour éviter un second appel côté React
+    private function validate(Book $book): array
+    {
+        $errors = [];
+        foreach ($this->validator->validate($book) as $violation) {
+            $errors[$violation->getPropertyPath()] = $violation->getMessage();
+        }
+        return $errors;
+    }
+
     private function serializeBook(Book $book): array
     {
-        $categorie = $book->getCategorie();
-
         return [
             'id' => $book->getId(),
             'titre' => $book->getTitre(),
             'auteur' => $book->getAuteur(),
             'isbn' => $book->getIsbn(),
             'quantiteTotale' => $book->getQuantiteTotale(),
-            'quantiteDisponible' => $book->getQuantiteDisponible(),
-            'categorie' => $categorie !== null ? [
-                'id' => $categorie->getId(),
-                'nom' => $categorie->getNom(),
-            ] : null,
+            'disponible' => $book->isDisponible(),
+            'categorie' => $book->getCategorie()?->getNom(),
+            'categorieId' => $book->getCategorie()?->getId(),
         ];
     }
 }
-
