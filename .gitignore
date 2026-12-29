@@ -10,3 +10,6 @@
 .idea/
 .DS_Store
 Thumbs.db
+
+backend/bin/.env.local
+.env.local
