@@ -3,13 +3,16 @@
 namespace App\Entity;
 
 use App\Repository\BookRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
-/**
- * Entité Livre — champs conformes au CdC :
- * id, titre, auteur, ISBN (unique), quantité totale, quantité disponible, catégorie.
- */
 #[ORM\Entity(repositoryClass: BookRepository::class)]
+#[ORM\Table(name: 'book')]
+#[ORM\UniqueConstraint(name: 'UNIQ_BOOK_ISBN', fields: ['isbn'])]
+#[UniqueEntity(fields: ['isbn'], message: 'Cet ISBN existe déjà.')]
 class Book
 {
     #[ORM\Id]
@@ -18,32 +21,44 @@ class Book
     private ?int $id = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: 'Le titre est obligatoire.')]
+    #[Assert\Length(max: 255, maxMessage: 'Le titre ne doit pas dépasser 255 caractères.')]
     private ?string $titre = null;
 
     #[ORM\Column(length: 255)]
+    #[Assert\NotBlank(message: "L'auteur est obligatoire.")]
+    #[Assert\Length(max: 255, maxMessage: "L'auteur ne doit pas dépasser 255 caractères.")]
     private ?string $auteur = null;
 
     #[ORM\Column(length: 20, unique: true)]
+    #[Assert\NotBlank(message: "L'ISBN est obligatoire.")]
+    #[Assert\Regex(
+        pattern: '/^(97(8|9))?\d{9}[\dX]$/i',
+        message: 'ISBN invalide (10 ou 13 caractères).'
+    )]
     private ?string $isbn = null;
 
-    /**
-     * Nombre total d'exemplaires possédés par la bibliothèque.
-     * Règle CdC : jamais inférieur au nombre d'exemplaires sortis.
-     */
     #[ORM\Column]
-    private ?int $quantiteTotale = null;
+    #[Assert\PositiveOrZero(message: 'La quantité totale doit être supérieure ou égale à 0.')]
+    private int $quantiteTotale = 1;
 
-    /**
-     * Exemplaires disponibles au prêt.
-     * Règle CdC : -1 à chaque emprunt, +1 à chaque retour,
-     * emprunt refusé si la valeur est 0.
-     */
     #[ORM\Column]
-    private ?int $quantiteDisponible = null;
+    private bool $disponible = true;
 
-    #[ORM\ManyToOne(inversedBy: 'books')]
-    #[ORM\JoinColumn(nullable: true)]
+    #[ORM\ManyToOne(targetEntity: Categorie::class, inversedBy: 'books')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?Categorie $categorie = null;
+
+    /**
+     * @var Collection<int, Emprunt>
+     */
+    #[ORM\OneToMany(targetEntity: Emprunt::class, mappedBy: 'book')]
+    private Collection $emprunts;
+
+    public function __construct()
+    {
+        $this->emprunts = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -55,9 +70,9 @@ class Book
         return $this->titre;
     }
 
-    public function setTitre(string $titre): static
+    public function setTitre(string $titre): self
     {
-        $this->titre = $titre;
+        $this->titre = trim($titre);
 
         return $this;
     }
@@ -67,9 +82,9 @@ class Book
         return $this->auteur;
     }
 
-    public function setAuteur(string $auteur): static
+    public function setAuteur(string $auteur): self
     {
-        $this->auteur = $auteur;
+        $this->auteur = trim($auteur);
 
         return $this;
     }
@@ -79,33 +94,34 @@ class Book
         return $this->isbn;
     }
 
-    public function setIsbn(string $isbn): static
+    public function setIsbn(string $isbn): self
     {
-        $this->isbn = $isbn;
+        $this->isbn = strtoupper(preg_replace('/[^0-9X]/i', '', trim($isbn)));
 
         return $this;
     }
 
-    public function getQuantiteTotale(): ?int
+    public function getQuantiteTotale(): int
     {
         return $this->quantiteTotale;
     }
 
-    public function setQuantiteTotale(int $quantiteTotale): static
+    public function setQuantiteTotale(int $quantiteTotale): self
     {
         $this->quantiteTotale = $quantiteTotale;
+        $this->disponible = $quantiteTotale > 0;
 
         return $this;
     }
 
-    public function getQuantiteDisponible(): ?int
+    public function isDisponible(): bool
     {
-        return $this->quantiteDisponible;
+        return $this->disponible;
     }
 
-    public function setQuantiteDisponible(int $quantiteDisponible): static
+    public function setDisponible(bool $disponible): self
     {
-        $this->quantiteDisponible = $quantiteDisponible;
+        $this->disponible = $disponible;
 
         return $this;
     }
@@ -115,10 +131,38 @@ class Book
         return $this->categorie;
     }
 
-    public function setCategorie(?Categorie $categorie): static
+    public function setCategorie(?Categorie $categorie): self
     {
         $this->categorie = $categorie;
 
         return $this;
     }
+
+    /**
+     * @return Collection<int, Emprunt>
+     */
+    public function getEmprunts(): Collection
+    {
+        return $this->emprunts;
+    }
+
+    public function addEmprunt(Emprunt $emprunt): self
+    {
+        if (!$this->emprunts->contains($emprunt)) {
+            $this->emprunts->add($emprunt);
+            $emprunt->setBook($this);
+        }
+
+        return $this;
+    }
+
+    public function removeEmprunt(Emprunt $emprunt): self
+    {
+        if ($this->emprunts->removeElement($emprunt) && $emprunt->getBook() === $this) {
+            $emprunt->setBook(null);
+        }
+
+        return $this;
+    }
 }
+

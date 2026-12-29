@@ -33,11 +33,11 @@ class Emprunt
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $dateRetourEffective = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(targetEntity: User::class)]
     #[ORM\JoinColumn(nullable: false)]
     private ?User $user = null;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(targetEntity: Book::class, inversedBy: 'emprunts')]
     #[ORM\JoinColumn(nullable: false)]
     private ?Book $book = null;
 
