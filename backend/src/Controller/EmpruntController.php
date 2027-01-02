@@ -112,18 +112,16 @@ class EmpruntController extends AbstractController
         if ($adherent->getRole() === 'ROLE_ADMIN') {
             return $this->json(
                 ['error' => 'Seuls les adhérents peuvent emprunter (pas les comptes administrateurs).'],
-                Response::HTTP_CONFLICT
+                Response::HTTP_UNPROCESSABLE_ENTITY
             );
         }
 
-        $dureeJours = isset($payload['dureeJours']) ? (int) $payload['dureeJours'] : 14;
-
         try {
             // Toutes les règles (stock, max 3, même livre) passent par le service
-            $emprunt = $this->empruntService->emprunterLivre($adherent, $book, $dureeJours);
+            $emprunt = $this->empruntService->emprunterLivre($adherent, $book);
             return $this->json($this->serializeEmprunt($emprunt), Response::HTTP_CREATED);
-        } catch (\DomainException $e) {
-            return $this->json(['error' => $e->getMessage()], Response::HTTP_CONFLICT);
+        } catch (\App\Exception\BusinessRuleConflictException $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
     }
 
@@ -142,8 +140,8 @@ class EmpruntController extends AbstractController
         try {
             $emprunt = $this->empruntService->retournerLivre($emprunt);
             return $this->json($this->serializeEmprunt($emprunt), Response::HTTP_OK);
-        } catch (\DomainException $e) {
-            return $this->json(['error' => $e->getMessage()], Response::HTTP_CONFLICT);
+        } catch (\App\Exception\BusinessRuleConflictException $e) {
+            return $this->json(['error' => $e->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
     }
 

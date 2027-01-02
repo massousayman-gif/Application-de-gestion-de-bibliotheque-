@@ -43,7 +43,8 @@ class Book
     private int $quantiteTotale = 1;
 
     #[ORM\Column]
-    private bool $disponible = true;
+    #[Assert\PositiveOrZero(message: 'La quantité totale est inférieure au nombre d’exemplaires empruntés.')]
+    private int $quantiteDisponible = 1;
 
     #[ORM\ManyToOne(targetEntity: Categorie::class, inversedBy: 'books')]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
@@ -109,21 +110,24 @@ class Book
     public function setQuantiteTotale(int $quantiteTotale): self
     {
         $this->quantiteTotale = $quantiteTotale;
-        $this->disponible = $quantiteTotale > 0;
+        return $this;
+    }
+
+    public function getQuantiteDisponible(): int
+    {
+        return $this->quantiteDisponible;
+    }
+
+    public function setQuantiteDisponible(int $quantiteDisponible): self
+    {
+        $this->quantiteDisponible = $quantiteDisponible;
 
         return $this;
     }
 
     public function isDisponible(): bool
     {
-        return $this->disponible;
-    }
-
-    public function setDisponible(bool $disponible): self
-    {
-        $this->disponible = $disponible;
-
-        return $this;
+        return $this->quantiteDisponible > 0;
     }
 
     public function getCategorie(): ?Categorie

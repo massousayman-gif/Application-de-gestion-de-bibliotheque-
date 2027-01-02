@@ -12,6 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 class EmpruntService
 {
     public const DUREE_EMPRUNT_JOURS = 14;
+    public const MAX_EMPRUNTS = 3;
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -19,37 +20,28 @@ class EmpruntService
     ) {
     }
 
-    public function creerEmprunt(Book $book, User $user): Emprunt
+    public function emprunterLivre(User $user, Book $book): Emprunt
     {
-        $empruntsActifs = $this->empruntRepository->count([
-            'book' => $book,
-            'dateRetourEffective' => null,
-        ]);
-
-        $stockRestant = $book->getQuantiteTotale() - $empruntsActifs;
-        if (!$book->isDisponible() || $stockRestant <= 0) {
+        if ($book->getQuantiteDisponible() <= 0) {
             throw new BusinessRuleConflictException('Aucun exemplaire disponible pour ce livre.');
         }
 
-        $doublon = $this->empruntRepository->findOneBy([
-            'book' => $book,
-            'user' => $user,
-            'dateRetourEffective' => null,
-        ]);
-        if ($doublon !== null) {
-            throw new BusinessRuleConflictException('Vous avez déjà un emprunt actif pour ce livre.');
+        $actifs = ['user' => $user, 'dateRetourEffective' => null];
+        if ($this->empruntRepository->count($actifs) >= self::MAX_EMPRUNTS) {
+            throw new BusinessRuleConflictException('Cet adhérent a déjà 3 emprunts en cours.');
+        }
+        if ($this->empruntRepository->findOneBy($actifs + ['book' => $book]) !== null) {
+            throw new BusinessRuleConflictException('Cet adhérent a déjà un emprunt en cours pour ce livre.');
         }
 
         $dateEmprunt = new \DateTimeImmutable();
-        $dateRetourPrevue = $dateEmprunt->modify(sprintf('+%d days', self::DUREE_EMPRUNT_JOURS));
-
         $emprunt = (new Emprunt())
             ->setBook($book)
             ->setUser($user)
             ->setDateEmprunt($dateEmprunt)
-            ->setDateRetourPrevue($dateRetourPrevue);
+            ->setDateRetourPrevue($dateEmprunt->modify(sprintf('+%d days', self::DUREE_EMPRUNT_JOURS)));
 
-        $book->setDisponible(($stockRestant - 1) > 0);
+        $book->setQuantiteDisponible($book->getQuantiteDisponible() - 1);
 
         $this->em->persist($emprunt);
         $this->em->flush();
@@ -57,7 +49,7 @@ class EmpruntService
         return $emprunt;
     }
 
-    public function retournerEmprunt(Emprunt $emprunt): Emprunt
+    public function retournerLivre(Emprunt $emprunt): Emprunt
     {
         if ($emprunt->getDateRetourEffective() !== null) {
             throw new BusinessRuleConflictException('Cet emprunt a déjà été retourné.');
@@ -66,9 +58,7 @@ class EmpruntService
         $emprunt->setDateRetourEffective(new \DateTimeImmutable());
 
         $book = $emprunt->getBook();
-        if ($book !== null && $book->getQuantiteTotale() > 0) {
-            $book->setDisponible(true);
-        }
+        $book->setQuantiteDisponible(min($book->getQuantiteTotale(), $book->getQuantiteDisponible() + 1));
 
         $this->em->flush();
 

@@ -66,6 +66,7 @@ class BookController extends AbstractController
     }
 
     #[Route('', name: 'api_books_create', methods: ['POST'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function create(Request $request): JsonResponse
     {
         $data = json_decode($request->getContent(), true);
@@ -88,6 +89,7 @@ class BookController extends AbstractController
     }
 
     #[Route('/{id}', name: 'api_books_update', methods: ['PUT', 'PATCH'])]
+    #[IsGranted('ROLE_ADMIN')]
     public function update(int $id, Request $request): JsonResponse
     {
         $book = $this->bookRepository->find($id);
@@ -112,6 +114,26 @@ class BookController extends AbstractController
         return $this->json($this->serializeBook($book));
     }
 
+    #[Route('/{id}', name: 'api_books_delete', methods: ['DELETE'])]
+    #[IsGranted('ROLE_ADMIN')]
+    public function delete(int $id): JsonResponse
+    {
+        $book = $this->bookRepository->find($id);
+        if ($book === null) {
+            return $this->json(['error' => 'Livre introuvable.'], Response::HTTP_NOT_FOUND);
+        }
+
+        // Refusé s'il a un emprunt, en cours ou dans l'historique
+        if (!$book->getEmprunts()->isEmpty()) {
+            return $this->json(['error' => 'Suppression impossible : ce livre a des emprunts.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $this->em->remove($book);
+        $this->em->flush();
+
+        return $this->json(['message' => 'Livre supprimé.']);
+    }
+
     private function hydrateBook(Book $book, array $data): void
     {
         if (array_key_exists('titre', $data)) {
@@ -123,8 +145,16 @@ class BookController extends AbstractController
         if (array_key_exists('isbn', $data)) {
             $book->setIsbn((string) $data['isbn']);
         }
-        if (array_key_exists('quantiteTotale', $data)) {
-            $book->setQuantiteTotale((int) $data['quantiteTotale']);
+        // À l'ajout, le formulaire React actuel n'envoie que quantiteDisponible
+        $total = $data['quantiteTotale']
+            ?? ($book->getId() === null ? ($data['quantiteDisponible'] ?? null) : null);
+        if ($total !== null) {
+            // Disponible = total - exemplaires actuellement empruntés
+            $empruntes = $book->getEmprunts()
+                ->filter(static fn ($e): bool => $e->getDateRetourEffective() === null)
+                ->count();
+            $book->setQuantiteTotale((int) $total);
+            $book->setQuantiteDisponible((int) $total - $empruntes);
         }
         if (array_key_exists('categorieId', $data)) {
             $categorie = $data['categorieId'] !== null
@@ -151,6 +181,7 @@ class BookController extends AbstractController
             'auteur' => $book->getAuteur(),
             'isbn' => $book->getIsbn(),
             'quantiteTotale' => $book->getQuantiteTotale(),
+            'quantiteDisponible' => $book->getQuantiteDisponible(),
             'disponible' => $book->isDisponible(),
             'categorie' => $book->getCategorie()?->getNom(),
             'categorieId' => $book->getCategorie()?->getId(),

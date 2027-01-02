@@ -41,7 +41,7 @@ class AppFixtures extends Fixture
             ['Les Misérables', 'Victor Hugo', '9782253096337', 1, 0, $litterature], // rupture de stock
             ['Introduction à la algorithmique', 'Thomas Cormen', '9782744070365', 2, 2, $informatique],
             ['Cosmos', 'Carl Sagan', '9782081376441', 2, 2, $sciences],
-            ['Une brève histoire du temps', 'Stephen Hawking', '97820813764411', 2, 2, $sciences],
+            ['Une brève histoire du temps', 'Stephen Hawking', '9782080813763', 2, 2, $sciences],
         ];
 
         $livres = [];
